@@ -51,7 +51,7 @@ class PagamentosTelaTest extends TestCase
     {
         $texto = self::CAB_DEMO."\r\n";
         foreach ($linhas as $l) {
-            $l += ['guia' => '1', 'apr' => '240,00', 'lib' => '240,00', 'glo' => '0,00', 'dt' => '2026-01-10', 'nome' => 'BIA TESTE LIMA', 'glosas' => '', 'conta' => null];
+            $l += ['guia' => '1', 'apr' => '240,00', 'lib' => '240,00', 'glo' => '0,00', 'dt' => '2026-01-10', 'nome' => 'BIA TESTE LAMBDA', 'glosas' => '', 'conta' => null];
             $texto .= implode(';', [$competencia.'-01', self::PRESTADOR, $l['dt'], '50005529 - PSICOLOGIA - ABA - SESSAO - CLINICA', $l['conta'] ?? '900'.$l['guia'], $l['guia'], '0062004', '2076', '4,0000', '100', $l['apr'], $l['lib'], $l['glo'], '0,00', 'ENF', $l['nome'], '[PM] SP/SADT', 'CARLA MODELO', '', '', $l['glosas'], ''])."\r\n";
         }
         (new ImportadorDeDemonstrativo)->importar($this->arquivo($texto), 'demonstrativo.csv', null);
@@ -62,7 +62,7 @@ class PagamentosTelaTest extends TestCase
     {
         $texto = self::CAB_REC."\r\n";
         foreach ($linhas as $l) {
-            $l += ['guia' => '102', 'apr' => '0,00', 'lib' => '120,00', 'nome' => 'BIA TESTE LIMA', 'conta' => null];
+            $l += ['guia' => '102', 'apr' => '0,00', 'lib' => '120,00', 'nome' => 'BIA TESTE LAMBDA', 'conta' => null];
             $texto .= implode(';', [$competencia.'-01', self::PRESTADOR, 'PG RECURSO DE GLOSAS', '2026-04-27', 'PSICOLOGIA - ABA - SESSAO - CLINICA', $l['conta'] ?? '900'.$l['guia'], $l['guia'], '1', $l['apr'], $l['lib'], '0,00', '0,00', $l['nome']])."\r\n";
         }
 
@@ -80,7 +80,7 @@ class PagamentosTelaTest extends TestCase
     private function cenario(): RecursoRemessa
     {
         $this->demonstrativo('2026-03', [
-            ['guia' => '102', 'apr' => '120,00', 'lib' => '0,00', 'glo' => '120,00', 'nome' => 'BIA TESTE LIMA', 'glosas' => 'CM107 - Tempo de execução insuficiente.'],
+            ['guia' => '102', 'apr' => '120,00', 'lib' => '0,00', 'glo' => '120,00', 'nome' => 'BIA TESTE LAMBDA', 'glosas' => 'CM107 - Tempo de execução insuficiente.'],
             ['guia' => '103', 'apr' => '136,00', 'lib' => '0,00', 'glo' => '136,00', 'nome' => 'CAIO PROVA SOUZA', 'glosas' => '3145 - NAO AUTORIZADO POR MOTIVO TECNICO'],
             ['guia' => '105', 'apr' => '68,00', 'lib' => '0,00', 'glo' => '68,00', 'nome' => 'ELIAS MODELO NUNES', 'glosas' => 'CM107 - Tempo de execução insuficiente.'],
         ]);
@@ -113,11 +113,11 @@ class PagamentosTelaTest extends TestCase
                 ],
             ],
         ]);
-        $base = ['conferencia_id' => $c->id, 'data' => '2026-08-24', 'profissional' => 'MARIA BEATRIZ SILVA', 'classe' => 'ABA_CLINICA', 'classe_unimed' => null, 'qtd_klingo' => 0, 'qtd_unimed' => 0,
+        $base = ['conferencia_id' => $c->id, 'data' => '2026-08-24', 'profissional' => 'MARIA ZILDA SILVA', 'classe' => 'ABA_CLINICA', 'classe_unimed' => null, 'qtd_klingo' => 0, 'qtd_unimed' => 0,
             'valor_klingo' => null, 'valor_diferenca' => null, 'id_atend' => null, 'guias' => null, 'nome_aproximado' => false, 'alerta_tempo' => false, 'motivo' => null];
         DB::table('conferencia_itens')->insert([
-            ['status' => 'nao_registrado', 'paciente' => 'ICARO LEONARDO A OLIVEIRA', 'beneficiario' => null, 'qtd_klingo' => 3, 'id_atend' => '99290', 'valor_klingo' => 180] + $base,
-            ['status' => 'sem_klingo', 'paciente' => null, 'beneficiario' => 'PEDRO NICOLAS T BRITO', 'qtd_unimed' => 1, 'data' => '2026-08-26', 'guias' => json_encode(['777'])] + $base,
+            ['status' => 'nao_registrado', 'paciente' => 'TADEU AUGUSTO A OMEGA', 'beneficiario' => null, 'qtd_klingo' => 3, 'id_atend' => '90001', 'valor_klingo' => 180] + $base,
+            ['status' => 'sem_klingo', 'paciente' => null, 'beneficiario' => 'DAVI RAMIRO T BETA', 'qtd_unimed' => 1, 'data' => '2026-08-26', 'guias' => json_encode(['777'])] + $base,
             ['status' => 'qtd_diverge', 'paciente' => 'CAIO PROVA SOUZA', 'beneficiario' => 'CAIO PROVA SOUZA', 'qtd_klingo' => 2, 'qtd_unimed' => 1, 'data' => '2026-08-26'] + $base,
         ]);
 
@@ -136,7 +136,7 @@ class PagamentosTelaTest extends TestCase
             ->assertSee('+3 sessões')                       // 24 do Klingo menos 21 da rastreabilidade
             ->assertSee('+1 registros')
             ->assertSee('Todas as pendências')->assertSee('Só no Klingo')->assertSee('Só na rastreabilidade')->assertSee('Quantidade diferente')->assertSee('Revisão necessária')
-            ->assertSee('ICARO LEONARDO A OLIVEIRA')->assertSee('PEDRO NICOLAS T BRITO')->assertSee('CAIO PROVA SOUZA')
+            ->assertSee('TADEU AUGUSTO A OMEGA')->assertSee('DAVI RAMIRO T BETA')->assertSee('CAIO PROVA SOUZA')
             ->assertSee('<strong>7</strong> atendimentos com quantidade igual nas duas fontes', false)
             ->assertSee('<strong>3</strong> ocorrências para conferir', false);
     }
@@ -148,16 +148,16 @@ class PagamentosTelaTest extends TestCase
         $base = ['unidade' => \App\Models\Unidade::where('slug', 'mossoro')->value('id'), 'competencia' => '2026-08'];
 
         $this->actingAs($u)->get(route('etapa.pagamentos', $base + ['grupo' => 'so_klingo']))
-            ->assertOk()->assertSee('ICARO LEONARDO A OLIVEIRA')->assertDontSee('PEDRO NICOLAS T BRITO')->assertDontSee('CAIO PROVA SOUZA');
+            ->assertOk()->assertSee('TADEU AUGUSTO A OMEGA')->assertDontSee('DAVI RAMIRO T BETA')->assertDontSee('CAIO PROVA SOUZA');
         $r = $this->actingAs($u)->get(route('etapa.pagamentos', $base + ['grupo' => 'so_rast']))
-            ->assertOk()->assertSee('PEDRO NICOLAS T BRITO')->assertDontSee('ICARO LEONARDO A OLIVEIRA');
+            ->assertOk()->assertSee('DAVI RAMIRO T BETA')->assertDontSee('TADEU AUGUSTO A OMEGA');
         $r->assertSee('Sem lançamento no Klingo');
         $this->actingAs($u)->get(route('etapa.pagamentos', $base + ['grupo' => 'qtd']))
-            ->assertOk()->assertSee('CAIO PROVA SOUZA')->assertDontSee('ICARO LEONARDO A OLIVEIRA');
+            ->assertOk()->assertSee('CAIO PROVA SOUZA')->assertDontSee('TADEU AUGUSTO A OMEGA');
         $this->actingAs($u)->get(route('etapa.pagamentos', $base + ['dia' => '2026-08-24']))
-            ->assertOk()->assertSee('ICARO LEONARDO A OLIVEIRA')->assertDontSee('CAIO PROVA SOUZA');
+            ->assertOk()->assertSee('TADEU AUGUSTO A OMEGA')->assertDontSee('CAIO PROVA SOUZA');
         $this->actingAs($u)->get(route('etapa.pagamentos', $base + ['q' => '777']))
-            ->assertOk()->assertSee('PEDRO NICOLAS T BRITO')->assertDontSee('ICARO LEONARDO A OLIVEIRA');
+            ->assertOk()->assertSee('DAVI RAMIRO T BETA')->assertDontSee('TADEU AUGUSTO A OMEGA');
     }
 
     public function test_conferencia_diaria_abrevia_os_nomes_quando_pedido(): void
@@ -166,7 +166,7 @@ class PagamentosTelaTest extends TestCase
         $base = ['unidade' => \App\Models\Unidade::where('slug', 'mossoro')->value('id'), 'competencia' => '2026-08'];
 
         $this->actingAs($this->usuario())->get(route('etapa.pagamentos', $base + ['nomes' => '0']))
-            ->assertOk()->assertSee('ICARO L. A. O.')->assertDontSee('ICARO LEONARDO A OLIVEIRA');
+            ->assertOk()->assertSee('TADEU A. A. O.')->assertDontSee('TADEU AUGUSTO A OMEGA');
         $this->assertSame('ANA M. S.', \App\Http\Controllers\PagamentosController::abreviar('ANA MARIA SOUZA'));
         $this->assertSame('ANA', \App\Http\Controllers\PagamentosController::abreviar('ANA'));
     }
@@ -196,7 +196,8 @@ class PagamentosTelaTest extends TestCase
             ->assertSee('Conferência de Pagamentos')
             ->assertSee('Nada importado para Mossoró')
             ->assertSee('PG RECURSO DE GLOSAS')
-            ->assertSee('tools/recursos/extrair_recursos.py');
+            ->assertSee('PDF do demonstrativo')
+            ->assertDontSee('extrair_recursos');
     }
 
     public function test_liga_cada_recurso_a_glosa_original_pela_guia(): void
@@ -303,11 +304,11 @@ class PagamentosTelaTest extends TestCase
         $u = $this->usuario();
 
         $this->actingAs($u)->get(route('etapa.pagamentos', $base + ['situacao' => 'sem_liberacao']))
-            ->assertOk()->assertSee('CAIO PROVA SOUZA')->assertDontSee('BIA TESTE LIMA');
+            ->assertOk()->assertSee('CAIO PROVA SOUZA')->assertDontSee('BIA TESTE LAMBDA');
         $this->actingAs($u)->get(route('etapa.pagamentos', $base + ['q' => '999']))
             ->assertOk()->assertSee('GENI SEM ORIGEM')->assertDontSee('CAIO PROVA SOUZA');
         $this->actingAs($u)->get(route('etapa.pagamentos', $base + ['alerta' => 1]))
-            ->assertOk()->assertSee('GENI SEM ORIGEM')->assertSee('FABIO OUTRO')->assertDontSee('BIA TESTE LIMA');
+            ->assertOk()->assertSee('GENI SEM ORIGEM')->assertSee('FABIO OUTRO')->assertDontSee('BIA TESTE LAMBDA');
     }
 
     public function test_entrada_hostil_na_url_nao_quebra_a_tela(): void
@@ -357,7 +358,7 @@ class PagamentosTelaTest extends TestCase
         $this->assertSame(['Guia', 'Beneficiário', 'Procedimento', 'Data do recurso', 'Conta', 'Situação', 'Apresentado', 'Liberado', 'Ligação', 'Competência da glosa', 'Atendimento', 'Motivos', 'Glosa original', 'Alertas'], $linhas[0]);
         $porGuia = collect(array_slice($linhas, 1))->keyBy(0);
         $this->assertCount(4, $porGuia);
-        $this->assertSame(['102', 'BIA TESTE LIMA', 'PSICOLOGIA - ABA - SESSAO - CLINICA', '27/04/2026', '900102', 'Pago', '0,00', '120,00', 'Ligada à glosa original', 'março de 2026', '10/01/2026', 'CM107', '120,00', ''], $porGuia['102']);
+        $this->assertSame(['102', 'BIA TESTE LAMBDA', 'PSICOLOGIA - ABA - SESSAO - CLINICA', '27/04/2026', '900102', 'Pago', '0,00', '120,00', 'Ligada à glosa original', 'março de 2026', '10/01/2026', 'CM107', '120,00', ''], $porGuia['102']);
         $this->assertSame('Sem liberação', $porGuia['103'][5]);
         $this->assertSame('pessoa diferente', $porGuia['105'][13]);
         $this->assertSame(['Sem glosa original', '', '', '', '', 'sem glosa original'], array_slice($porGuia['999'], 8));

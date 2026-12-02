@@ -22,20 +22,20 @@ class ConferenciaDeContasTest extends TestCase
     private function cenario(): array
     {
         $k = [
-            $this->k(1, 'ANA EXEMPLO DA SILVA SANTOS', 'CARLA MODELO PEREIRA DE SOUSA', 3),
-            $this->k(2, 'BIA TESTE LIMA', 'DUDA PROVA', 2),
+            $this->k(1, 'ANA EXEMPLO DA SILVA SIGMA', 'CARLA MODELO PEREIRA DE SOUSA', 3),
+            $this->k(2, 'BIA TESTE LAMBDA', 'DUDA PROVA', 2),
             $this->k(3, 'CAIO FRACIONADO PEREIRA', 'ELZA BASE', 3),
-            $this->k(4, 'GABRIEL DOS SANTOS ARAUJO', 'HELENA ALFA SOUZA', 1),
-            $this->k(5, 'GABRIEL DOS SANTOS MATA', 'HELENA ALFA SOUZA', 1),
+            $this->k(4, 'HEITOR DOS SIGMA AMOSTRA', 'HELENA ALFA SOUZA', 1),
+            $this->k(5, 'HEITOR DOS SIGMA MODELO', 'HELENA ALFA SOUZA', 1),
             $this->k(6, 'DANI SEM GUIA', 'FABIO NADA', 2),
             $this->k(7, 'EDU QUANTIDADE', 'GABI QTD', 4),
         ];
         $r = [
             $this->r(1, '5001', 'ANA EXEMPLO DA SILVA', 'CARLA MODELO PEREIRA DE', 3),
-            $this->r(2, '5002', 'BIA TESTE LIMA', 'OUTRO PROFISSIONAL', 2),
+            $this->r(2, '5002', 'BIA TESTE LAMBDA', 'OUTRO PROFISSIONAL', 2),
             $this->r(3, '5003', 'CAIO FRACIONADO PEREIRA', 'ELZA BASE', 2),
             $this->r(4, '5004', 'CAIO FRACIONADO PEREIRA', 'ELZA BASE', 1),
-            $this->r(5, '5005', 'GABRIEL DOS SANTOS', 'HELENA ALFA', 1),
+            $this->r(5, '5005', 'HEITOR DOS SIGMA', 'HELENA ALFA', 1),
             $this->r(6, '5006', 'SO UNIMED PESSOA', 'QUALQUER UM', 2),
             $this->r(7, '5007', 'EDU QUANTIDADE', 'GABI QTD', 3),
         ];

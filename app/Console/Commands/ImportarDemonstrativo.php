@@ -9,7 +9,7 @@ use Illuminate\Console\Command;
 
 class ImportarDemonstrativo extends Command
 {
-    protected $signature = 'demonstrativo:importar {arquivo : Demonstrativo da Unimed (.xls em texto ou CSV consolidado)} {--competencia= : Só esta competência (AAAA-MM ou MM/AAAA)}';
+    protected $signature = 'demonstrativo:importar {arquivo : Demonstrativo da Unimed (.xls em texto, CSV consolidado ou PDF)} {--competencia= : Só esta competência (AAAA-MM ou MM/AAAA)}';
 
     protected $description = 'Importa o demonstrativo de produção da Unimed (uma remessa por prestador e competência) e liga as guias à etapa 1';
 
@@ -30,7 +30,7 @@ class ImportarDemonstrativo extends Command
             return self::FAILURE;
         }
 
-        $rotulos = ['nova' => 'importada', 'reemissao' => 'NOVA VERSÃO', 'ja_importada' => 'já existia', 'sem_unidade' => 'SEM UNIDADE'];
+        $rotulos = ['nova' => 'importada', 'reemissao' => 'NOVA VERSÃO', 'ja_importada' => 'já existia', 'completada' => 'completada com o .xls', 'sem_unidade' => 'SEM UNIDADE'];
         $this->table(
             ['Competência', 'Prestador', 'Unidade', 'Versão', 'Itens', 'Apresentado', 'Glosa', 'Situação'],
             array_map(fn (array $x) => [

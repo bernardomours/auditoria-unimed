@@ -11,7 +11,7 @@ class MotorDeCruzamentoTest extends TestCase
     private function k(array $o = []): array
     {
         return array_merge([
-            'id' => 1, 'data' => '2026-10-20', 'id_atend' => '900', 'paciente' => 'ANA EXEMPLO DA SILVA SANTOS',
+            'id' => 1, 'data' => '2026-10-20', 'id_atend' => '900', 'paciente' => 'ANA EXEMPLO DA SILVA SIGMA',
             'profissional' => 'CARLA MODELO PEREIRA DE SOUSA', 'classe' => 'ABA_CLINICA', 'qtd' => 3, 'valor' => 180.0,
         ], $o);
     }
@@ -51,8 +51,8 @@ class MotorDeCruzamentoTest extends TestCase
     public function test_grafia_diferente_confirma_mas_marca_nome_aproximado(): void
     {
         $itens = $this->rodar(
-            [$this->k(['paciente' => 'LUIS FELIPE ALVES NETO'])],
-            [$this->r(['beneficiario' => 'LUIZ FELIPE ALVES'])],
+            [$this->k(['paciente' => 'ELOIS OTHON ALFA NETO'])],
+            [$this->r(['beneficiario' => 'ELOIZ OTHON ALFA'])],
         );
 
         $this->assertSame('confirmado', $itens[0]['status']);
@@ -63,8 +63,8 @@ class MotorDeCruzamentoTest extends TestCase
     public function test_profissional_com_grafia_diferente_e_dito_no_motivo(): void
     {
         $itens = $this->rodar(
-            [$this->k(['profissional' => 'ISABELLA MARTINHO E SILVA'])],
-            [$this->r(['profissional' => 'ISABELA MARTINHO E'])],
+            [$this->k(['profissional' => 'GISELLA PRADO E SILVA'])],
+            [$this->r(['profissional' => 'GISELA PRADO E'])],
         );
 
         $this->assertSame('confirmado', $itens[0]['status']);
@@ -186,9 +186,9 @@ class MotorDeCruzamentoTest extends TestCase
 
     public function test_nome_truncado_que_serve_a_dois_pacientes_e_indeterminado_nunca_escolhido(): void
     {
-        $k1 = $this->k(['id' => 1, 'paciente' => 'GABRIEL DOS SANTOS ARAUJO']);
-        $k2 = $this->k(['id' => 2, 'paciente' => 'GABRIEL DOS SANTOS MATA']);
-        $r = $this->r(['beneficiario' => 'GABRIEL DOS SANTOS']);
+        $k1 = $this->k(['id' => 1, 'paciente' => 'HEITOR DOS SIGMA AMOSTRA']);
+        $k2 = $this->k(['id' => 2, 'paciente' => 'HEITOR DOS SIGMA MODELO']);
+        $r = $this->r(['beneficiario' => 'HEITOR DOS SIGMA']);
 
         $itens = $this->rodar([$k1, $k2], [$r]);
 
@@ -198,10 +198,10 @@ class MotorDeCruzamentoTest extends TestCase
 
     public function test_profissional_desempata_dois_pacientes_de_nome_parecido(): void
     {
-        $k1 = $this->k(['id' => 1, 'paciente' => 'GABRIEL DOS SANTOS ARAUJO', 'profissional' => 'HELENA ALFA SOUZA']);
-        $k2 = $this->k(['id' => 2, 'paciente' => 'GABRIEL DOS SANTOS MATA', 'profissional' => 'IGOR BETA LIMA']);
-        $r1 = $this->r(['id' => 1, 'guia' => '5001', 'beneficiario' => 'GABRIEL DOS SANTOS', 'profissional' => 'HELENA ALFA']);
-        $r2 = $this->r(['id' => 2, 'guia' => '5002', 'beneficiario' => 'GABRIEL DOS SANTOS', 'profissional' => 'IGOR BETA']);
+        $k1 = $this->k(['id' => 1, 'paciente' => 'HEITOR DOS SIGMA AMOSTRA', 'profissional' => 'HELENA ALFA SOUZA']);
+        $k2 = $this->k(['id' => 2, 'paciente' => 'HEITOR DOS SIGMA MODELO', 'profissional' => 'IGOR BETA LAMBDA']);
+        $r1 = $this->r(['id' => 1, 'guia' => '5001', 'beneficiario' => 'HEITOR DOS SIGMA', 'profissional' => 'HELENA ALFA']);
+        $r2 = $this->r(['id' => 2, 'guia' => '5002', 'beneficiario' => 'HEITOR DOS SIGMA', 'profissional' => 'IGOR BETA']);
 
         $itens = $this->rodar([$k1, $k2], [$r1, $r2]);
 
@@ -237,8 +237,8 @@ class MotorDeCruzamentoTest extends TestCase
 
     public function test_resultado_nao_depende_da_ordem_das_linhas(): void
     {
-        $k = [$this->k(['id' => 1]), $this->k(['id' => 2, 'paciente' => 'BIA TESTE LIMA', 'profissional' => 'DUDA PROVA', 'qtd' => 1, 'valor' => 60.0])];
-        $r = [$this->r(['id' => 1]), $this->r(['id' => 2, 'guia' => '5002', 'beneficiario' => 'BIA TESTE LIMA', 'profissional' => 'DUDA PROVA', 'qtd' => 1])];
+        $k = [$this->k(['id' => 1]), $this->k(['id' => 2, 'paciente' => 'BIA TESTE LAMBDA', 'profissional' => 'DUDA PROVA', 'qtd' => 1, 'valor' => 60.0])];
+        $r = [$this->r(['id' => 1]), $this->r(['id' => 2, 'guia' => '5002', 'beneficiario' => 'BIA TESTE LAMBDA', 'profissional' => 'DUDA PROVA', 'qtd' => 1])];
 
         $a = $this->rodar($k, $r);
         $b = $this->rodar(array_reverse($k), array_reverse($r));
@@ -265,7 +265,7 @@ class MotorDeCruzamentoTest extends TestCase
 
     public function test_guia_de_dia_que_o_klingo_nao_cobre_entre_dois_exports_e_ignorada(): void
     {
-        $k = [$this->k(['id' => 1]), $this->k(['id' => 2, 'data' => '2026-10-27', 'paciente' => 'BIA TESTE LIMA', 'profissional' => 'DUDA PROVA'])];
+        $k = [$this->k(['id' => 1]), $this->k(['id' => 2, 'data' => '2026-10-27', 'paciente' => 'BIA TESTE LAMBDA', 'profissional' => 'DUDA PROVA'])];
         $r = [
             $this->r(['id' => 1, 'guia' => '5001']),
             $this->r(['id' => 2, 'guia' => '5099', 'data' => '2026-10-22', 'beneficiario' => 'FULANO DE TAL', 'profissional' => 'QUALQUER UM']),

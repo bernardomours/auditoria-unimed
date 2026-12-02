@@ -24,6 +24,37 @@ document.addEventListener('submit', (e) => {
     }
 });
 
+// Antes de enviar arquivos: o PHP aceita um número máximo por envio (padrão 20) e DESCARTA os demais sem avisar, e recusa
+// o pedido inteiro acima de um tamanho. Melhor parar aqui e dizer o que fazer.
+document.addEventListener('submit', (e) => {
+    const limites = document.querySelector('meta[name="limites-de-envio"]');
+    const campos = e.target.querySelectorAll ? e.target.querySelectorAll('input[type="file"]') : [];
+    if (!limites || campos.length === 0) {
+        return;
+    }
+    const arquivos = Array.from(campos).flatMap((c) => Array.from(c.files));
+    const maximo = Number(limites.dataset.arquivos);
+    const maximoPedido = Number(limites.dataset.bytes);
+    const maximoArquivo = Number(limites.dataset.bytesPorArquivo);
+    const mb = (b) => (b / 1048576).toFixed(0) + ' MB';
+    const total = arquivos.reduce((soma, a) => soma + a.size, 0);
+    const grande = arquivos.find((a) => maximoArquivo > 0 && a.size > maximoArquivo);
+
+    let aviso = '';
+    if (maximo > 0 && arquivos.length > maximo) {
+        aviso = `Você escolheu ${arquivos.length} arquivos, mas o servidor aceita ${maximo} por envio. Envie em partes de até ${maximo}.`;
+    } else if (grande) {
+        aviso = `O arquivo «${grande.name}» tem mais que o limite do servidor (${mb(maximoArquivo)} por arquivo).`;
+    } else if (maximoPedido > 0 && total > maximoPedido * 0.95) {
+        aviso = `Os arquivos somam ${mb(total)} e o servidor aceita ${mb(maximoPedido)} por envio. Envie em partes menores.`;
+    }
+    if (aviso) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        window.alert(aviso);
+    }
+});
+
 document.addEventListener('submit', (e) => {
     const form = e.target;
     if (!form.matches('[data-ocupado]')) {

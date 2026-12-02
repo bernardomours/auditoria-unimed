@@ -66,7 +66,7 @@
             <noscript><button class="botao" type="submit">Aplicar</button></noscript>
         </form>
         @if ($competencias->isEmpty())
-            <p class="vazio" style="margin-top: 18px">Nada importado para {{ $unidade->nome }} ainda: nem demonstrativo (etapa 2) nem recursos. Importe o CSV de recursos abaixo.</p>
+            <p class="vazio" style="margin-top: 18px">Nada importado para {{ $unidade->nome }} ainda: nem demonstrativo (etapa 2) nem recursos. Importe o PDF do demonstrativo abaixo.</p>
         @endif
     </section>
 
@@ -113,7 +113,7 @@
                 <span class="kpi__sub">{{ Formato::competencia($remessa->competencia) }} · {{ $remessa->arquivo_nome }}</span>
             @else
                 <span class="kpi__valor">Aguardando fonte</span>
-                <span class="kpi__sub">Importe o CSV de recursos abaixo</span>
+                <span class="kpi__sub">Importe o PDF do demonstrativo abaixo</span>
             @endif
         </div>
     </div>
@@ -248,15 +248,15 @@
     {{-- Importação --}}
     <section class="cartao" id="importacao" aria-labelledby="t-importacao">
         <h2 class="cartao__titulo" id="t-importacao">Importar os recursos pagos</h2>
-        <p class="cartao__texto">Os recursos pagos só aparecem no <strong>PDF</strong> do demonstrativo, na seção «PG RECURSO DE GLOSAS». O .xls e o CSV do pipeline não os trazem. Para gerar o CSV, rode o extrator no PDF (ele só grava se o que leu bater, ao centavo, com os totais do próprio PDF) e importe o arquivo aqui: <code>python tools/recursos/extrair_recursos.py ARQUIVO.pdf</code>. Se o PDF do mês não tem essa seção, não há o que importar.</p>
+        <p class="cartao__texto">Os recursos pagos só aparecem no <strong>PDF</strong> do demonstrativo, na seção «PG RECURSO DE GLOSAS»: o .xls não os traz. Envie o PDF aqui, ou na etapa 2 (lá o demonstrativo e os recursos entram juntos). Só entra o que bater, ao centavo, com os totais do próprio PDF. Se o mês não tem essa seção, não há o que importar.</p>
 
         <form method="post" action="{{ route('pagamentos.importar') }}" enctype="multipart/form-data" data-ocupado="Importando…">
             @csrf
             <div class="campos">
                 <div class="campo">
-                    <label for="recursos">CSV de recursos</label>
-                    <input class="entrada" type="file" id="recursos" name="recursos" accept=".csv,.txt" required>
-                    <span class="campo__dica">O arquivo <code>*_RECURSOS_AAAAMM.csv</code> gerado pelo extrator. A unidade vem do código do prestador dentro do arquivo.</span>
+                    <label for="recursos">PDF do demonstrativo</label>
+                    <input class="entrada" type="file" id="recursos" name="recursos[]" multiple accept=".pdf,.csv,.txt" required>
+                    <span class="campo__dica">Dá para escolher vários de uma vez. A unidade vem do código do prestador dentro de cada arquivo.</span>
                 </div>
             </div>
             <div class="acoes">
@@ -353,7 +353,7 @@
                             </tbody>
                         </table>
                     </div>
-                    <p class="contas__nota">Isto prova que a importação não perdeu nem duplicou nada. Que o CSV bate com o PDF é conferido pelo extrator, antes de gravar o arquivo.</p>
+                    <p class="contas__nota">Isto prova que a importação não perdeu nem duplicou nada. Na leitura do PDF, os valores também são conferidos com os totais do próprio PDF antes de gravar.</p>
                 </details>
             @endif
 
@@ -525,7 +525,7 @@
         </section>
     @elseif ($competencia)
         <section class="cartao" id="resultado">
-            <p class="vazio">Nenhum recurso importado para {{ $unidade->nome }} em {{ Formato::competencia($competencia) }}. Se o PDF desta competência tem a seção «PG RECURSO DE GLOSAS», gere o CSV com o extrator e importe acima; se não tem, não há recurso a conferir neste ciclo.</p>
+            <p class="vazio">Nenhum recurso importado para {{ $unidade->nome }} em {{ Formato::competencia($competencia) }}. Se o PDF desta competência tem a seção «PG RECURSO DE GLOSAS», importe o PDF acima; se não tem, não há recurso a conferir neste ciclo.</p>
         </section>
     @endif
 @endsection

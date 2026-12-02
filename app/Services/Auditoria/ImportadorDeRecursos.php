@@ -13,8 +13,8 @@ use RuntimeException;
 use Throwable;
 
 /**
- * Importa o CSV de recursos de glosa (seção «PG RECURSO DE GLOSAS» do demonstrativo em PDF, extraída por
- * tools/recursos/extrair_recursos.py). Mesmas regras do demonstrativo de produção: cada prestador e competência é uma
+ * Importa os recursos de glosa pagos: a seção «PG RECURSO DE GLOSAS» do demonstrativo em PDF (ou o CSV que
+ * tools/recursos/extrair_recursos.py gera, caminho antigo). Mesmas regras do demonstrativo de produção: cada prestador e competência é uma
  * REMESSA; conteúdo igual a uma já importada é reconhecido e pulado; conteúdo diferente para a mesma unidade e
  * competência vira a versão seguinte e passa a ser a vigente, sem apagar a anterior. A unidade vem do código do
  * prestador dentro do arquivo, nunca de uma escolha na tela.

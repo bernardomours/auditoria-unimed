@@ -39,7 +39,7 @@ class GlosasTelaTest extends TestCase
         foreach ($linhas as $l) {
             $l += [
                 'guia' => '1', 'qt' => '4,0000', 'apr' => '240,00', 'lib' => '240,00', 'glo' => '0,00', 'dt' => '2026-07-10',
-                'item' => '50005529 - PSICOLOGIA - ABA - SESSAO - CLINICA', 'nome' => 'ANA EXEMPLO DA SILVA SANTOS', 'medico' => 'CARLA MODELO', 'glosas' => '',
+                'item' => '50005529 - PSICOLOGIA - ABA - SESSAO - CLINICA', 'nome' => 'ANA EXEMPLO DA SILVA SIGMA', 'medico' => 'CARLA MODELO', 'glosas' => '',
             ];
             $texto .= implode(';', ['2026-08-01', '38000104 - LIMEIRA E CARVALHO INTERVENCAO COMPORTAMENTAL LTDA ', $l['dt'], $l['item'], '900'.$l['guia'], $l['guia'], '0062004', '2076', $l['qt'], '100', $l['apr'], $l['lib'], $l['glo'], '0,00', 'ENF', $l['nome'], '[PM] SP/SADT', $l['medico'], '', '', $l['glosas'], ''])."\r\n";
         }
@@ -51,7 +51,7 @@ class GlosasTelaTest extends TestCase
     {
         return [
             ['guia' => '101'],
-            ['guia' => '102', 'apr' => '120,00', 'lib' => '0,00', 'glo' => '120,00', 'qt' => '0,0000', 'nome' => 'BIA TESTE LIMA', 'medico' => 'DUDA PROVA', 'glosas' => 'CM107 - Tempo de execução insuficiente.'],
+            ['guia' => '102', 'apr' => '120,00', 'lib' => '0,00', 'glo' => '120,00', 'qt' => '0,0000', 'nome' => 'BIA TESTE LAMBDA', 'medico' => 'DUDA PROVA', 'glosas' => 'CM107 - Tempo de execução insuficiente.'],
             ['guia' => '103', 'apr' => '272,00', 'lib' => '136,00', 'glo' => '136,00', 'nome' => 'CAIO PROVA', 'glosas' => '3145 - NAO AUTORIZADO POR MOTIVO TECNICO'],
             ['guia' => '104', 'apr' => '68,00', 'lib' => '0,00', 'glo' => '68,00', 'qt' => '0,0000', 'item' => '50005499 - PSICOLOGIA- PSICOPEDAGOGIA - SESSAO INDIVIDUAL', 'glosas' => 'CM107 - Tempo de execução insuficiente.'],
             ['guia' => '104', 'apr' => '68,00', 'lib' => '68,00', 'glo' => '0,00', 'item' => '50005499 - PSICOPEDAGOGIA'], // mesma guia em duas linhas
@@ -97,7 +97,7 @@ class GlosasTelaTest extends TestCase
             ->assertSee('CM107')
             ->assertSee('3145')
             ->assertSee('guias que aparecem mais de uma vez');
-        $pagina->assertSee('BIA TESTE LIMA')->assertSee('DUDA PROVA');
+        $pagina->assertSee('BIA TESTE LAMBDA')->assertSee('DUDA PROVA');
     }
 
     public function test_reimportar_o_mesmo_arquivo_avisa_e_nao_duplica(): void
@@ -133,13 +133,13 @@ class GlosasTelaTest extends TestCase
         $base = ['unidade' => $r->unidade_id, 'competencia' => '2026-08'];
 
         $liberados = $this->actingAs($u)->get(route('etapa.glosas', $base + ['situacao' => 'liberado']))->assertOk();
-        $liberados->assertSee('ANA EXEMPLO DA SILVA SANTOS')->assertDontSee('BIA TESTE LIMA')->assertDontSee('CAIO PROVA');
+        $liberados->assertSee('ANA EXEMPLO DA SILVA SIGMA')->assertDontSee('BIA TESTE LAMBDA')->assertDontSee('CAIO PROVA');
 
         $cm107 = $this->actingAs($u)->get(route('etapa.glosas', $base + ['motivo' => 'CM107']))->assertOk();
-        $cm107->assertSee('BIA TESTE LIMA')->assertDontSee('CAIO PROVA');
+        $cm107->assertSee('BIA TESTE LAMBDA')->assertDontSee('CAIO PROVA');
 
         $busca = $this->actingAs($u)->get(route('etapa.glosas', $base + ['q' => 'CAIO']))->assertOk();
-        $busca->assertSee('CAIO PROVA')->assertDontSee('BIA TESTE LIMA');
+        $busca->assertSee('CAIO PROVA')->assertDontSee('BIA TESTE LAMBDA');
 
         $repetida = $this->actingAs($u)->get(route('etapa.glosas', $base + ['repetida' => 1]))->assertOk();
         $repetida->assertSee('guia repetida')->assertDontSee('CAIO PROVA');
@@ -153,11 +153,11 @@ class GlosasTelaTest extends TestCase
 
         // Valor inválido ou em formato de lista volta ao padrão (sem filtro), em vez de quebrar ou virar SQL.
         $this->actingAs($u)->get(route('etapa.glosas', ['unidade' => $r->unidade_id, 'competencia' => '2026-08', 'motivo' => "CM107' OR 1=1 --", 'situacao' => 'x; drop table users', 'ligacao' => ['a'], 'proc' => ['b'], 'q' => ['c']]))
-            ->assertOk()->assertSee('BIA TESTE LIMA')->assertSee('CAIO PROVA');
+            ->assertOk()->assertSee('BIA TESTE LAMBDA')->assertSee('CAIO PROVA');
 
         // Coringa do LIKE digitado na busca é texto, não "qualquer coisa".
         $this->actingAs($u)->get(route('etapa.glosas', ['unidade' => $r->unidade_id, 'competencia' => '2026-08', 'q' => '%']))
-            ->assertOk()->assertSee('Nenhum item com esses filtros')->assertDontSee('BIA TESTE LIMA');
+            ->assertOk()->assertSee('Nenhum item com esses filtros')->assertDontSee('BIA TESTE LAMBDA');
         $this->actingAs($u)->get(route('etapa.glosas', ['unidade' => 999, 'competencia' => 'lixo', 'v' => 'x']))->assertOk();
         $this->assertDatabaseHas('users', ['id' => $u->id]);
     }
@@ -185,19 +185,19 @@ class GlosasTelaTest extends TestCase
     {
         $u = $this->usuario();
         $unidade = Unidade::where('slug', 'mossoro')->firstOrFail();
-        // A etapa 1 pareou a guia 101 ao paciente MARIA ALICE BEZERRA GONCALVES; o demonstrativo diz DE LIMA.
+        // A etapa 1 pareou a guia 101 ao paciente MARIA ZULEIDE EXEMPLAR QUARTZOVIX; o demonstrativo diz DE LAMBDA.
         $conf = DB::table('conferencias')->insertGetId([
             'unidade_id' => $unidade->id, 'operadora_id' => 1, 'competencia' => '2026-07', 'versao' => 1, 'prazo_dias' => 3,
             'klingo_importacoes' => '[]', 'rastreabilidade_importacoes' => '[]', 'resumo' => '{}', 'created_at' => now(), 'updated_at' => now(),
         ]);
         DB::table('conferencia_itens')->insert([
-            ['conferencia_id' => $conf, 'status' => 'confirmado', 'data' => '2026-07-10', 'paciente' => 'MARIA ALICE BEZERRA GONCALVES', 'classe' => 'ABA_CLINICA', 'qtd_klingo' => 4, 'valor_klingo' => 240, 'klingo_atendimento_id' => 7, 'guias' => json_encode(['101'])],
-            ['conferencia_id' => $conf, 'status' => 'confirmado', 'data' => '2026-07-10', 'paciente' => 'BIA TESTE LIMA', 'classe' => 'PSICOPEDAGOGIA', 'qtd_klingo' => 1, 'valor_klingo' => 120, 'klingo_atendimento_id' => 8, 'guias' => json_encode(['102'])],
+            ['conferencia_id' => $conf, 'status' => 'confirmado', 'data' => '2026-07-10', 'paciente' => 'MARIA ZULEIDE EXEMPLAR QUARTZOVIX', 'classe' => 'ABA_CLINICA', 'qtd_klingo' => 4, 'valor_klingo' => 240, 'klingo_atendimento_id' => 7, 'guias' => json_encode(['101'])],
+            ['conferencia_id' => $conf, 'status' => 'confirmado', 'data' => '2026-07-10', 'paciente' => 'BIA TESTE LAMBDA', 'classe' => 'PSICOPEDAGOGIA', 'qtd_klingo' => 1, 'valor_klingo' => 120, 'klingo_atendimento_id' => 8, 'guias' => json_encode(['102'])],
         ]);
 
         $this->enviar($u, $this->csv([
-            ['guia' => '101', 'nome' => 'MARIA ALICE BEZERRA DE LIMA'],
-            ['guia' => '102', 'apr' => '120,00', 'lib' => '0,00', 'glo' => '120,00', 'nome' => 'BIA TESTE LIMA', 'glosas' => 'CM107 - Tempo.'],
+            ['guia' => '101', 'nome' => 'MARIA ZULEIDE EXEMPLAR DE UM'],
+            ['guia' => '102', 'apr' => '120,00', 'lib' => '0,00', 'glo' => '120,00', 'nome' => 'BIA TESTE LAMBDA', 'glosas' => 'CM107 - Tempo.'],
         ]));
 
         $this->assertSame([true, false], DemonstrativoItem::orderBy('guia')->pluck('pessoa_diferente')->map(fn ($v) => (bool) $v)->all());
@@ -207,7 +207,7 @@ class GlosasTelaTest extends TestCase
         $this->actingAs($u)->get(route('etapa.glosas', $base))->assertOk()
             ->assertSee('o nome completo do demonstrativo não é o do paciente do Klingo');
         $so = $this->actingAs($u)->get(route('etapa.glosas', $base + ['pessoa' => 1]))->assertOk();
-        $so->assertSee('MARIA ALICE BEZERRA DE LIMA')->assertSee('pessoa diferente')->assertDontSee('BIA TESTE LIMA');
+        $so->assertSee('MARIA ZULEIDE EXEMPLAR DE UM')->assertSee('pessoa diferente')->assertDontSee('BIA TESTE LAMBDA');
     }
 
     public function test_religar_refaz_a_ligacao_sem_mexer_nos_valores(): void

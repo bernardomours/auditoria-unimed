@@ -81,15 +81,15 @@
     {{-- Importação --}}
     <section class="cartao" id="importacao" aria-labelledby="t-importacao">
         <h2 class="cartao__titulo" id="t-importacao">Importar o demonstrativo</h2>
-        <p class="cartao__texto">Use o demonstrativo de produção da Unimed: o .xls em texto de um prestador e um mês, ou o CSV consolidado do pipeline (vários prestadores e meses; só entra o que for novo). A unidade vem do código do prestador dentro do arquivo. Se a Unimed reemitir uma competência, a nova versão passa a valer e a anterior fica guardada.</p>
+        <p class="cartao__texto">Use o demonstrativo de produção da Unimed: o PDF, o .xls em texto de um prestador e um mês, ou o CSV consolidado do pipeline (vários prestadores e meses; só entra o que for novo). O PDF traz também os recursos pagos, que entram na etapa 3, mas não traz o nome do profissional: para o ranking por profissional, importe o .xls. A unidade vem do código do prestador dentro do arquivo. Se a Unimed reemitir uma competência, a nova versão passa a valer e a anterior fica guardada.</p>
 
         <form method="post" action="{{ route('glosas.importar') }}" enctype="multipart/form-data" data-ocupado="Importando…">
             @csrf
             <div class="campos">
                 <div class="campo">
-                    <label for="demonstrativo">Arquivo do demonstrativo</label>
-                    <input class="entrada" type="file" id="demonstrativo" name="demonstrativo" accept=".xls,.csv,.tsv,.txt" required>
-                    <span class="campo__dica">CSV, TSV ou .xls em texto, até 80 MB.</span>
+                    <label for="demonstrativo">Arquivos do demonstrativo</label>
+                    <input class="entrada" type="file" id="demonstrativo" name="demonstrativo[]" multiple accept=".pdf,.xls,.csv,.tsv,.txt" required>
+                    <span class="campo__dica">PDF, .xls em texto, CSV ou TSV, até 80 MB cada. Dá para escolher vários de uma vez (Natal e Mossoró, vários meses).</span>
                 </div>
                 <div class="campo">
                     <label for="competencia_filtro">Só esta competência (opcional)</label>
@@ -264,7 +264,9 @@
 
                 <section class="cartao">
                     <h3 class="cartao__titulo cartao__titulo--menor">Por profissional <small style="font-weight: 400; color: var(--muted)">· os 15 com mais glosa</small></h3>
-                    @if ($profissionais === [])
+                    @if ($semProfissional)
+                        <p class="vazio">Este demonstrativo veio do PDF, que não traz o profissional. Importe o .xls desta competência para ver o ranking.</p>
+                    @elseif ($profissionais === [])
                         <p class="vazio">Nenhum profissional com glosa neste demonstrativo.</p>
                     @else
                         <div class="tabela-rolagem">

@@ -67,19 +67,19 @@ def montar_pdf(destino: Path, *, com_recurso=True, resumo_itens=3, resumo_apr='1
     texto(p1, 36, 95, '21000430 - MARTINS E LEAL PSICOLOGIA LTDA')
     texto(p1, 35, 115, '4429 itens   [PM] SP/SADT          Apresentado: 503.612,00   Liberado: 494.160,00   Glosa: 9.452,00')
     # Linhas do SP/SADT (acima do cabeçalho do recurso): têm data e guia e NÃO podem entrar no CSV.
-    linha_item(p1, 145, '22/07/2026', '50005529 - PSICOLOGIA - ABA - SESSAO - CLINICA', '24997060', '19180731', '120,00', '120,00', 'PESSOA SADT UM')
-    linha_item(p1, 160, '23/07/2026', '50005529 - PSICOLOGIA - ABA - SESSAO - CLINICA', '25015794', '19199980', '120,00', '120,00', 'PESSOA SADT DOIS')
+    linha_item(p1, 145, '22/07/2026', '50005529 - PSICOLOGIA - ABA - SESSAO - CLINICA', '90000001', '80000001', '120,00', '120,00', 'PESSOA SADT UM')
+    linha_item(p1, 160, '23/07/2026', '50005529 - PSICOLOGIA - ABA - SESSAO - CLINICA', '90000002', '80000002', '120,00', '120,00', 'PESSOA SADT DOIS')
 
     cabecalho_pagina(p2)
     if com_recurso:
         texto(p1, 35, 300, '3 itens   [PM] PG RECURSO DE GLOSAS          Apresentado: 136,00   Liberado: 188,00')
         cabecalho_tabela(p1, 325)
-        linha_item(p1, 350, '27/04/2026', 'PSICOLOGIA - ABA - SESSAO - CLINICA', '22290489', '11111111', '0,00', '120,00', 'ANA EXEMPLO DE TESTE')
-        linha_item(p1, 365, '27/04/2026', 'PSICOLOGIA- PSICOPEDAGOGIA - SESSAO', '22290544', '22222222', '136,00', '0,00', 'BRUNO MODELO FICTICIO')
+        linha_item(p1, 350, '27/04/2026', 'PSICOLOGIA - ABA - SESSAO - CLINICA', '90000003', '11111111', '0,00', '120,00', 'ANA EXEMPLO DE TESTE')
+        linha_item(p1, 365, '27/04/2026', 'PSICOLOGIA- PSICOPEDAGOGIA - SESSAO', '90000004', '22222222', '136,00', '0,00', 'BRUNO MODELO FICTICIO')
         if linha_estranha:
             texto(p1, 626, 380, 'CONTINUACAO DO NOME')
             texto(p1, 0, 380, '999,00', centro=COLUNAS['lib'])
-        linha_item(p2, 100, '28/04/2026', 'FONOAUDIOLOGIA EM LINGUAGEM - SESSAO', '22290509', '33333333', None, '68,00', 'CARLA INVENTADA SOUZA')
+        linha_item(p2, 100, '28/04/2026', 'FONOAUDIOLOGIA EM LINGUAGEM - SESSAO', '90000005', '33333333', None, '68,00', 'CARLA INVENTADA SOUZA')
         texto(p2, 330, 130, 'Total(3)')
         texto(p2, 0, 130, '3', centro=COLUNAS['qtd'])
         texto(p2, 0, 130, '136,00', centro=COLUNAS['apr'])
@@ -117,7 +117,7 @@ class ExtratorTest(unittest.TestCase):
         primeiro, segundo, terceiro = r.itens
         self.assertEqual('27/04/2026', primeiro['data'])
         self.assertEqual('PSICOLOGIA - ABA - SESSAO - CLINICA', primeiro['item'])
-        self.assertEqual('22290489', primeiro['conta'])
+        self.assertEqual('90000003', primeiro['conta'])
         self.assertEqual(('0,00', '120,00'), (primeiro['apr'], primeiro['lib']))
         self.assertEqual('ANA EXEMPLO DE TESTE', primeiro['nome'])
         self.assertEqual(('136,00', '0,00'), (segundo['apr'], segundo['lib']))
@@ -166,7 +166,7 @@ class ExtratorTest(unittest.TestCase):
         self.assertTrue(bruto.startswith(b'\xef\xbb\xbf'))  # BOM: o Excel abre com acento certo
         linhas = bruto.decode('utf-8-sig').split('\r\n')
         self.assertEqual('Comp;Prestador;Secao;Dt item;Item;Conta;Guia;Qt item;Vl apresentado;Vl liberado;Vl glosa;Prorata;Nome', linhas[0])
-        self.assertEqual('2026-09-01;21000430 - MARTINS E LEAL PSICOLOGIA LTDA;PG RECURSO DE GLOSAS;2026-04-27;PSICOLOGIA - ABA - SESSAO - CLINICA;22290489;11111111;1;0,00;120,00;0,00;0,00;ANA EXEMPLO DE TESTE', linhas[1])
+        self.assertEqual('2026-09-01;21000430 - MARTINS E LEAL PSICOLOGIA LTDA;PG RECURSO DE GLOSAS;2026-04-27;PSICOLOGIA - ABA - SESSAO - CLINICA;90000003;11111111;1;0,00;120,00;0,00;0,00;ANA EXEMPLO DE TESTE', linhas[1])
         self.assertEqual(4, len([l for l in linhas if l]))
 
     def test_linha_de_comando_grava_e_devolve_codigos(self):

@@ -68,7 +68,7 @@
         <div class="janelas">
             <p>
                 <x-icone nome="calendar" :tam="18" />
-                <span><strong>Período dos atendimentos da competência {{ Formato::competencia($competencia) }}: {{ Formato::data($periodo['inicio']) }} a {{ Formato::data($periodo['fim']) }}</strong>@if ($periodo['pagamento']) · pagamento previsto {{ Formato::data($periodo['pagamento']) }}@endif @if (! $periodo['calendario']) · sem calendário cadastrado: vale o mês inteiro @endif</span>
+                <span><strong>Período dos atendimentos da competência {{ Formato::competencia($competencia) }}: {{ Formato::data($periodo['inicio']) }} a {{ Formato::data($periodo['fim']) }}</strong>@if ($periodo['pagamento']) · pagamento previsto {{ Formato::data($periodo['pagamento']) }}@endif @if (! $periodo['calendario']) · calendário desta competência ainda não cadastrado: datas calculadas pela regra, confira com a Unimed @endif</span>
             </p>
             @php
                 $mostradas = $janelaId ? $janelas->where('id', $janelaId) : $janelas;
@@ -84,7 +84,7 @@
                     <span>Nenhuma janela cadastrada para {{ Formato::competencia($competencia) }}. <a href="{{ route('configuracoes') }}" style="text-decoration: underline">Cadastrar em Configurações</a>.</span>
                 </p>
             @endforelse
-            <small>As janelas se referem ao envio. O demonstrativo apresenta valores da competência inteira. A escolha da janela fica registrada na conferência e é usada na etapa 3; ela não filtra o cruzamento.</small>
+            <small>As janelas se referem ao envio. O demonstrativo apresenta valores da competência inteira. A escolha da janela fica apenas registrada na conferência: ela não filtra o cruzamento nem muda os pagamentos. O período dos atendimentos vem das janelas do portal e XML/TISS.</small>
         </div>
     </section>
 
@@ -101,8 +101,8 @@
             <div class="upload">
                 <div class="upload__zona">
                     <h3><x-icone nome="upload" /> Arquivo A — Faturamento Klingo</h3>
-                    <p>Tabela do Klingo (.xls), CSV ou TSV, até 12 MB. Um arquivo por vez.</p>
-                    <input class="entrada" type="file" name="klingo" accept=".xls,.csv,.tsv,.txt,.html,.htm" aria-label="Arquivo A, faturamento do Klingo">
+                    <p>Tabela do Klingo (.xls), CSV ou TSV, até 12 MB cada. Dá para escolher vários de uma vez (por exemplo, as duas unidades).</p>
+                    <input class="entrada" type="file" name="klingo[]" multiple accept=".xls,.csv,.tsv,.txt,.html,.htm" aria-label="Arquivo A, faturamento do Klingo">
                 </div>
                 <div class="upload__zona">
                     <h3><x-icone nome="upload" /> Arquivo B — Relatório de Rastreabilidade</h3>

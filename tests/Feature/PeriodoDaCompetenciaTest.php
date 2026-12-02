@@ -56,11 +56,25 @@ class PeriodoDaCompetenciaTest extends TestCase
         $this->assertSame('2026-11', PeriodoDaCompetencia::competenciaDe('2026-10-20'));
     }
 
-    public function test_sem_calendario_vale_o_mes_inteiro(): void
+    public function test_sem_calendario_vale_a_regra_e_nao_o_mes_de_calendario(): void
     {
-        $p = PeriodoDaCompetencia::de('2027-03');
-        $this->assertSame(['2027-03-01', '2027-03-31', null, false], [$p['inicio'], $p['fim'], $p['pagamento'], $p['calendario']]);
-        $this->assertSame('2027-03', PeriodoDaCompetencia::competenciaDe('2027-03-15'));
+        $p = PeriodoDaCompetencia::de('2027-01');
+        $this->assertSame(['2026-11-21', '2026-12-20', '2027-03-02', false], [$p['inicio'], $p['fim'], $p['pagamento'], $p['calendario']]);
+        // Depois da última janela cadastrada (20/11/2026), o atendimento é da competência de 2027, não de novembro.
+        $this->assertSame('2027-01', PeriodoDaCompetencia::competenciaDe('2026-11-21'));
+        $this->assertSame('2027-01', PeriodoDaCompetencia::competenciaDe('2026-12-02'));
+        $this->assertSame('2027-02', PeriodoDaCompetencia::competenciaDe('2026-12-31'));
+        $this->assertSame('2027-03', PeriodoDaCompetencia::competenciaDe('2027-01-31'));
+    }
+
+    /** A regra usada na falta do calendário dá exatamente o que o calendário de 2026 cadastrado diz. */
+    public function test_a_regra_reproduz_o_calendario_cadastrado(): void
+    {
+        $cadastrado = collect(range(1, 12))->map(fn (int $m) => array_slice(PeriodoDaCompetencia::de(sprintf('2026-%02d', $m)), 0, 3));
+        JanelaFaturamento::query()->delete();
+        $pelaRegra = collect(range(1, 12))->map(fn (int $m) => array_slice(PeriodoDaCompetencia::de(sprintf('2026-%02d', $m)), 0, 3));
+
+        $this->assertSame($cadastrado->all(), $pelaRegra->all());
     }
 
     public function test_rodar_o_seeder_de_novo_nao_duplica_nem_deixa_as_janelas_antigas(): void

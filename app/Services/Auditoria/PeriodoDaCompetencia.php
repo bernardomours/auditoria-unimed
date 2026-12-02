@@ -3,11 +3,16 @@
 namespace App\Services\Auditoria;
 
 use App\Models\JanelaFaturamento;
+use DateTimeImmutable;
 
 /**
  * Competência e período dos atendimentos, pelo calendário oficial de produção médica da Unimed: a competência de
  * setembro/2026 reúne os atendimentos de 21/07 a 20/08 (a janela de «digitação pelo portal» e «importação XML/TISS») e
- * é paga em 02/11. Sem calendário cadastrado para a competência, vale o mês de calendário (comportamento antigo).
+ * é paga em 02/11.
+ *
+ * Sem calendário cadastrado para a competência, vale a REGRA que os calendários de 2025 e 2026 seguem sem exceção (21 de
+ * M-2 a 20 de M-1, pagamento dia 02 de M+2), marcada como `calendario = false` para a tela pedir conferência. Cair no mês
+ * de calendário (como fazia antes) jogaria os atendimentos de 21/11/2026 em diante na competência errada.
  */
 final class PeriodoDaCompetencia
 {
@@ -24,17 +29,28 @@ final class PeriodoDaCompetencia
                 'calendario' => true,
             ];
         }
+        $mes = new DateTimeImmutable($competencia.'-01');
 
-        return ['inicio' => $competencia.'-01', 'fim' => date('Y-m-t', strtotime($competencia.'-01')), 'pagamento' => null, 'calendario' => false];
+        return [
+            'inicio' => $mes->modify('-2 months')->format('Y-m-21'),
+            'fim' => $mes->modify('-1 month')->format('Y-m-20'),
+            'pagamento' => $mes->modify('+2 months')->format('Y-m-02'),
+            'calendario' => false,
+        ];
     }
 
-    /** Competência a que um dia de atendimento pertence (janela do portal que o contém); sem calendário, o mês. */
+    /** Competência a que um dia de atendimento pertence: a janela do portal que o contém; sem calendário, a regra. */
     public static function competenciaDe(string $data): string
     {
         $j = JanelaFaturamento::query()->whereDate('inicio', '<=', $data)->whereDate('fim', '>=', $data)->orderBy('competencia')->get()
             ->first(fn (JanelaFaturamento $x) => self::ehPortal($x->nome));
+        if ($j) {
+            return $j->competencia;
+        }
+        $dia = new DateTimeImmutable($data);
+        $primeiro = $dia->modify('first day of this month');
 
-        return $j?->competencia ?? substr($data, 0, 7);
+        return $primeiro->modify((int) $dia->format('j') >= 21 ? '+2 months' : '+1 month')->format('Y-m');
     }
 
     private static function ehPortal(string $nome): bool

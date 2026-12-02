@@ -71,13 +71,17 @@ final class ImportadorDeDemonstrativo
             $grupos[$chave]['sha'] = $sha;
             $existentes = DemonstrativoRemessa::query()->where('unidade_id', $unidade->id)->where('competencia', $g['competencia'])->orderByDesc('versao')->get();
             $igual = $existentes->firstWhere('conteudo_sha256', $sha);
-            if ($igual) {
+            // Mesmos números, mas o que está guardado veio do PDF (sem profissional) e este arquivo traz: grava de novo.
+            $completa = $igual && $g['com_medico'] > 0 && ! DemonstrativoItem::query()->where('remessa_id', $igual->id)->whereNotNull('medico')->exists();
+            if ($igual && ! $completa) {
                 $resultado[] = $base + ['situacao' => 'ja_importada', 'unidade' => $unidade->nome, 'versao' => $igual->versao, 'remessa_id' => $igual->id];
 
                 continue;
             }
             $novas[$chave] = ['unidade' => $unidade, 'versao' => 1 + (int) $existentes->max('versao'), 'anterior' => $existentes->firstWhere('vigente', true)];
-            $resultado[$chave] = $base + ['situacao' => $existentes->isEmpty() ? 'nova' : 'reemissao', 'unidade' => $unidade->nome, 'versao' => $novas[$chave]['versao'], 'remessa_id' => null];
+            $novas[$chave]['do_pdf'] = $leitor->ehPdf;
+            $novas[$chave]['completa'] = $completa;
+            $resultado[$chave] = $base + ['situacao' => $completa ? 'completada' : ($existentes->isEmpty() ? 'nova' : 'reemissao'), 'unidade' => $unidade->nome, 'versao' => $novas[$chave]['versao'], 'remessa_id' => null];
         }
 
         if ($novas !== []) {
@@ -108,7 +112,7 @@ final class ImportadorDeDemonstrativo
                 $grupos[$chave] = [
                     'competencia' => $n['competencia'], 'prestador' => $n['prestador'], 'prestador_nome' => $n['prestador_nome'],
                     'itens' => 0, 'guias' => [], 'apr' => 0, 'lib' => 0, 'glo' => 0, 'dt_ini' => null, 'dt_fim' => null,
-                    'hash' => hash_init('sha256'), 'sem_guia' => 0, 'sem_data' => 0, 'nao_fecha' => 0, 'glosa_sem_motivo' => 0,
+                    'hash' => hash_init('sha256'), 'sem_guia' => 0, 'sem_data' => 0, 'nao_fecha' => 0, 'glosa_sem_motivo' => 0, 'com_medico' => 0,
                 ];
             }
             $g = &$grupos[$chave];
@@ -126,6 +130,9 @@ final class ImportadorDeDemonstrativo
                 $g['dt_fim'] = $g['dt_fim'] === null ? $n['dt_item'] : max($g['dt_fim'], $n['dt_item']);
             } else {
                 $g['sem_data']++;
+            }
+            if ($n['medico'] !== null) {
+                $g['com_medico']++;
             }
             if (abs($n['apr'] - $n['glo'] - $n['lib']) > 1) {
                 $g['nao_fecha']++;
@@ -327,7 +334,12 @@ final class ImportadorDeDemonstrativo
         }
 
         $avisos = [];
-        if ($nova['anterior']) {
+        if ($nova['do_pdf']) {
+            $avisos[] = 'Importado do PDF, que não traz o profissional, a carteira nem o lote (e às vezes omite um dos motivos). Importe depois o .xls desta competência para completar.';
+        }
+        if ($nova['completa']) {
+            $avisos[] = sprintf('Mesmos valores da versão %d, agora com o profissional que o .xls traz.', $nova['anterior']?->versao ?? $nova['versao'] - 1);
+        } elseif ($nova['anterior']) {
             $a = $nova['anterior'];
             $avisos[] = sprintf('A Unimed reemitiu esta competência: a versão %d substitui a %d (itens %s → %s; glosa %s → %s). A anterior foi mantida.',
                 $nova['versao'], $a->versao, Formato::numero($a->itens), Formato::numero($g['itens']), Formato::moeda($a->vl_glosa), Formato::moeda($g['glo'] / 100));

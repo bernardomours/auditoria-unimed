@@ -8,12 +8,15 @@ use App\Models\GlosaMotivo;
 use App\Models\Unidade;
 use App\Services\Auditoria\ArquivoInvalido;
 use App\Services\Auditoria\ImportadorDeDemonstrativo;
+use App\Services\Auditoria\ImportadorDeRecursos;
 use App\Services\Auditoria\LigacaoPorGuia;
 use App\Services\Auditoria\MotivosDeGlosa;
+use App\Services\Auditoria\SemRecursos;
 use App\Support\Formato;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -22,7 +25,7 @@ use Throwable;
 /** Etapa 2: demonstrativo da Unimed (apresentado, glosado, liberado) ligado à etapa 1 pela guia. */
 class GlosasController extends Controller
 {
-    private const EXTENSOES = ['xls', 'csv', 'tsv', 'txt'];
+    private const EXTENSOES = ['xls', 'csv', 'tsv', 'txt', 'pdf'];
 
     public function index(Request $request): View
     {
@@ -54,6 +57,7 @@ class GlosasController extends Controller
                 'procedimentos' => $this->procedimentos($remessa),
                 'profissionais' => $this->profissionais($remessa),
                 'ligacao' => app(LigacaoPorGuia::class)->contar($remessa->id),
+                'semProfissional' => ! DemonstrativoItem::query()->where('remessa_id', $remessa->id)->whereNotNull('medico')->exists(),
                 'alerta' => $this->alertaDeTempo($remessa),
                 'valor' => $this->valorKlingo($remessa),
                 'pessoasDiferentes' => DemonstrativoItem::query()->where('remessa_id', $remessa->id)->where('pessoa_diferente', true)->count(),
@@ -66,53 +70,87 @@ class GlosasController extends Controller
 
     public function importar(Request $request, ImportadorDeDemonstrativo $importador): RedirectResponse
     {
-        $request->validate([
-            'demonstrativo' => ['required', 'file', 'max:81920'],
+        $arquivos = Arr::wrap($request->file('demonstrativo'));
+        validator(['demonstrativo' => $arquivos, 'competencia_filtro' => $request->input('competencia_filtro')], [
+            'demonstrativo' => ['required', 'array', 'max:20'],
+            'demonstrativo.*' => ['file', 'max:81920'],
             'competencia_filtro' => ['nullable', 'regex:/^\d{4}-(0[1-9]|1[0-2])$/'],
         ], [
             'demonstrativo.required' => 'Escolha o arquivo do demonstrativo.',
-            'demonstrativo.max' => 'O arquivo passa de 80 MB.',
-            'demonstrativo.file' => 'Não foi possível receber o arquivo. Se ele for grande, confira o limite de upload do servidor.',
+            'demonstrativo.max' => 'Envie até 20 demonstrativos de uma vez.',
+            'demonstrativo.*.max' => 'Um dos arquivos passa de 80 MB.',
+            'demonstrativo.*.file' => 'Não foi possível receber um dos arquivos. Se for grande, confira o limite de upload do servidor.',
             'competencia_filtro.regex' => 'Competência inválida.',
-        ]);
-
-        $arquivo = $request->file('demonstrativo');
-        $nome = $arquivo->getClientOriginalName();
-        if (! in_array(strtolower($arquivo->getClientOriginalExtension()), self::EXTENSOES, true)) {
-            return back()->with('mensagens', [['nivel' => 'erro', 'texto' => "«{$nome}»: formato não aceito. Use CSV, TSV ou o .xls em texto da Unimed."]]);
-        }
-
-        try {
-            $r = $importador->importar($arquivo->getRealPath(), $nome, $request->user()->id, $request->input('competencia_filtro') ?: null);
-        } catch (ArquivoInvalido $e) {
-            return back()->with('mensagens', [['nivel' => 'erro', 'texto' => "«{$nome}»: ".$e->getMessage()]]);
-        } catch (Throwable $e) {
-            report($e);
-
-            return back()->with('mensagens', [['nivel' => 'erro', 'texto' => "«{$nome}»: erro inesperado ao importar. Nada foi gravado."]]);
-        }
+        ])->validate();
 
         $mensagens = [];
         $destino = null;
-        foreach ($r['remessas'] as $x) {
-            $rotulo = Formato::competencia($x['competencia']).' · '.($x['unidade'] ?? 'prestador '.$x['prestador']);
-            $mensagens[] = match ($x['situacao']) {
-                'nova' => ['nivel' => 'ok', 'texto' => "{$rotulo}: importada ({$this->itens($x['itens'])}, glosa de ".Formato::moeda($x['vl_glosa']).').'],
-                'reemissao' => ['nivel' => 'aviso', 'texto' => "{$rotulo}: a Unimed reemitiu; gravei a versão {$x['versao']} e mantive a anterior."],
-                'ja_importada' => ['nivel' => 'aviso', 'texto' => "{$rotulo}: já estava importada (mesmo conteúdo, versão {$x['versao']})."],
-                default => ['nivel' => 'erro', 'texto' => "{$rotulo}: o código do prestador não corresponde a nenhuma unidade cadastrada; não importei."],
-            };
-            if ($x['remessa_id'] && ($destino === null || $x['competencia'] > $destino['competencia'])) {
-                $destino = $x;
+        foreach ($arquivos as $arquivo) {
+            $nome = $arquivo->getClientOriginalName();
+            if (! in_array(strtolower($arquivo->getClientOriginalExtension()), self::EXTENSOES, true)) {
+                $mensagens[] = ['nivel' => 'erro', 'texto' => "«{$nome}»: formato não aceito. Use o PDF, o .xls em texto da Unimed, CSV ou TSV."];
+
+                continue;
             }
-        }
-        foreach ($r['avisos'] as $aviso) {
-            $mensagens[] = ['nivel' => 'aviso', 'texto' => $aviso];
+            try {
+                $r = $importador->importar($arquivo->getRealPath(), $nome, $request->user()->id, $request->input('competencia_filtro') ?: null);
+            } catch (ArquivoInvalido $e) {
+                $mensagens[] = ['nivel' => 'erro', 'texto' => "«{$nome}»: ".$e->getMessage()];
+
+                continue;
+            } catch (Throwable $e) {
+                report($e);
+                $mensagens[] = ['nivel' => 'erro', 'texto' => "«{$nome}»: erro inesperado ao importar. Nada deste arquivo foi gravado."];
+
+                continue;
+            }
+            foreach ($r['remessas'] as $x) {
+                $rotulo = Formato::competencia($x['competencia']).' · '.($x['unidade'] ?? 'prestador '.$x['prestador']);
+                $mensagens[] = match ($x['situacao']) {
+                    'nova' => ['nivel' => 'ok', 'texto' => "{$rotulo}: importada ({$this->itens($x['itens'])}, glosa de ".Formato::moeda($x['vl_glosa']).').'],
+                    'reemissao' => ['nivel' => 'aviso', 'texto' => "{$rotulo}: a Unimed reemitiu; gravei a versão {$x['versao']} e mantive a anterior."],
+                    'ja_importada' => ['nivel' => 'aviso', 'texto' => "{$rotulo}: já estava importada (mesmo conteúdo, versão {$x['versao']})."],
+                    'completada' => ['nivel' => 'ok', 'texto' => "{$rotulo}: completada com o profissional do .xls (versão {$x['versao']}, mesmos valores)."],
+                    default => ['nivel' => 'erro', 'texto' => "{$rotulo}: o código do prestador não corresponde a nenhuma unidade cadastrada; não importei."],
+                };
+                if ($x['remessa_id'] && ($destino === null || $x['competencia'] > $destino['competencia'])) {
+                    $destino = $x;
+                }
+            }
+            foreach ($r['avisos'] as $aviso) {
+                $mensagens[] = ['nivel' => 'aviso', 'texto' => "«{$nome}»: {$aviso}"];
+            }
+            // O PDF é o único que traz os recursos pagos: entram junto, para ninguém precisar enviar o mesmo arquivo duas vezes.
+            if (strtolower($arquivo->getClientOriginalExtension()) === 'pdf') {
+                $mensagens = array_merge($mensagens, $this->recursosDoPdf($arquivo->getRealPath(), $nome, $request->user()->id));
+            }
         }
 
         $params = $destino ? array_filter(['unidade' => DemonstrativoRemessa::find($destino['remessa_id'])?->unidade_id, 'competencia' => $destino['competencia']]) : [];
 
         return redirect(route('etapa.glosas', $params).'#resultado')->with('mensagens', $mensagens);
+    }
+
+    /** @return list<array{nivel: string, texto: string}> */
+    private function recursosDoPdf(string $caminho, string $nome, int $usuarioId): array
+    {
+        try {
+            $r = app(ImportadorDeRecursos::class)->importar($caminho, $nome, $usuarioId);
+        } catch (SemRecursos) {
+            return [];
+        } catch (ArquivoInvalido $e) {
+            return [['nivel' => 'erro', 'texto' => "«{$nome}» (recursos): ".$e->getMessage()]];
+        } catch (Throwable $e) {
+            report($e);
+
+            return [['nivel' => 'erro', 'texto' => "«{$nome}»: o demonstrativo entrou, mas os recursos não puderam ser importados."]];
+        }
+
+        return array_map(fn (array $x) => [
+            'nivel' => in_array($x['situacao'], ['nova', 'reemissao'], true) ? 'ok' : 'aviso',
+            'texto' => Formato::competencia($x['competencia']).' · '.($x['unidade'] ?? 'prestador '.$x['prestador']).': '
+                .($x['situacao'] === 'ja_importada' ? 'os recursos pagos já estavam importados.' : 'recursos pagos também importados ('.$this->itens($x['itens']).', '.Formato::moeda($x['vl_liberado']).'), veja a etapa 3.'),
+        ], $r['remessas']);
     }
 
     public function religar(Request $request, LigacaoPorGuia $ligacao): RedirectResponse

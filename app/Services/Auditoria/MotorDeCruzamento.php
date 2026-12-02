@@ -19,7 +19,7 @@ use DateTimeImmutable;
  * O que sobra do Klingo vira nao_registrado / pendente / sem_arquivo; o que sobra da Unimed, sem_klingo.
  *
  * Nome truncado que serve para mais de um paciente NUNCA é escolhido: vira indeterminado (o mesmo erro de
- * "GABRIEL DOS SANTOS" ARAUJO x MATA que o import de Terapias Realizadas já cometeu).
+ * "PESSOA DOS TESTES" ALFA x BETA que o import de Terapias Realizadas já cometeu).
  *
  * Entrada (listas de arrays):
  *   klingo: id, data (Y-m-d), id_atend, paciente, profissional, classe, qtd, valor

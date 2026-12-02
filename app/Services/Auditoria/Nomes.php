@@ -7,10 +7,10 @@ namespace App\Services\Auditoria;
  * completo do Klingo. Não existe guia nem carteira no Klingo, então o nome é a única ponte.
  *
  * Regra: todas as palavras do nome truncado têm de estar no nome completo, ignorando DE/DO/DA/DOS/DAS/E
- * (o Klingo e a Unimed divergem em "LUIZ GABRIEL DOS SANTOS" x "LUIZ GABRIEL SANTOS LIMA").
- *  - a última palavra pode estar cortada no meio ("FEITO" casa "FEITOSA");
- *  - uma letra trocada ("LUIZ" x "LUIS") só vale como casamento APROXIMADO, que a tela sinaliza;
- *  - nome do meio abreviado numa inicial pelo Klingo ("A" x "ARAUJO") também é APROXIMADO.
+ * (o Klingo e a Unimed divergem em "PESSOA MODELO DOS TESTES" x "PESSOA MODELO TESTES LAMBDA").
+ *  - a última palavra pode estar cortada no meio ("FICTI" casa "FICTICIO");
+ *  - uma letra trocada ("ELOIZA" x "ELOISA") só vale como casamento APROXIMADO, que a tela sinaliza;
+ *  - nome do meio abreviado numa inicial pelo Klingo ("A" x "AMOSTRA") também é APROXIMADO.
  */
 final class Nomes
 {
@@ -87,7 +87,7 @@ final class Nomes
             return null;
         }
 
-        // Iniciais soltas no nome completo ("ICARO LEONARDO A OLIVEIRA" x "ICARO LEONARDO ARAUJO"): cada uma serve a uma palavra só.
+        // Iniciais soltas no nome completo ("PESSOA MODELO A TESTE" x "PESSOA MODELO AMOSTRA"): cada uma serve a uma palavra só.
         $iniciais = [];
         foreach ($longo as $t) {
             if (strlen($t) === 1) {

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\Classe;
 use App\Enums\StatusItem;
 use App\Models\Conferencia;
+use App\Models\DemonstrativoRemessa;
 use App\Models\Importacao;
 use App\Models\JanelaFaturamento;
 use App\Models\Operadora;
@@ -12,6 +13,7 @@ use App\Models\Unidade;
 use App\Services\Auditoria\ArquivoInvalido;
 use App\Services\Auditoria\ExecutorDeConferencia;
 use App\Services\Auditoria\ImportadorDeArquivos;
+use App\Services\Auditoria\LigacaoPorGuia;
 use App\Services\Auditoria\PeriodoDaCompetencia;
 use App\Support\Formato;
 use DateInterval;
@@ -20,6 +22,7 @@ use DateTimeImmutable;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
@@ -92,23 +95,27 @@ class ConferenciaFaturamentoController extends Controller
 
     public function importar(Request $request, ImportadorDeArquivos $importador): RedirectResponse
     {
-        $request->validate([
-            'klingo' => ['nullable', 'file', 'max:12288'],
-            'rastreabilidade' => ['nullable', 'array', 'max:45'],
+        @set_time_limit(300);
+        $enviados = ['klingo' => Arr::wrap($request->file('klingo')), 'rastreabilidade' => Arr::wrap($request->file('rastreabilidade'))];
+        validator($enviados, [
+            'klingo' => ['array', 'max:20'],
+            'klingo.*' => ['file', 'max:12288'],
+            'rastreabilidade' => ['array', 'max:45'],
             'rastreabilidade.*' => ['file', 'max:12288'],
         ], [
-            'klingo.max' => 'O arquivo do Klingo passa de 12 MB.',
-            'klingo.file' => 'Não foi possível receber o arquivo do Klingo.',
-            'rastreabilidade.max' => 'Envie até 45 arquivos de uma vez.',
+            'klingo.max' => 'Envie até 20 arquivos do Klingo de uma vez.',
+            'klingo.*.max' => 'Um dos arquivos do Klingo passa de 12 MB.',
+            'klingo.*.file' => 'Não foi possível receber um dos arquivos do Klingo.',
+            'rastreabilidade.max' => 'Envie até 45 arquivos de rastreabilidade de uma vez.',
             'rastreabilidade.*.max' => 'Um dos arquivos da rastreabilidade passa de 12 MB.',
             'rastreabilidade.*.file' => 'Não foi possível receber um dos arquivos da rastreabilidade.',
-        ]);
+        ])->validate();
 
         $arquivos = [];
-        if ($request->hasFile('klingo')) {
-            $arquivos[] = [Importacao::KLINGO, $request->file('klingo')];
+        foreach ($enviados['klingo'] as $arquivo) {
+            $arquivos[] = [Importacao::KLINGO, $arquivo];
         }
-        foreach ((array) $request->file('rastreabilidade', []) as $arquivo) {
+        foreach ($enviados['rastreabilidade'] as $arquivo) {
             $arquivos[] = [Importacao::RASTREABILIDADE, $arquivo];
         }
         if ($arquivos === []) {
@@ -186,6 +193,7 @@ class ConferenciaFaturamentoController extends Controller
             'competencia.*' => 'Competência inválida.',
         ]);
 
+        @set_time_limit(300);
         try {
             $conferencia = $executor->executar(
                 Unidade::findOrFail($d['unidade']), Operadora::findOrFail($d['operadora']), $d['competencia'],
@@ -196,12 +204,26 @@ class ConferenciaFaturamentoController extends Controller
             return back()->withInput()->with('mensagens', [['nivel' => 'erro', 'texto' => $e->getMessage()]]);
         }
 
+        // A etapa 2 liga o demonstrativo à conferência mais recente da competência: refaz a ligação na hora, senão a tela
+        // continuaria mostrando a ligação da execução anterior até alguém lembrar de clicar em «Religar».
+        $religados = 0;
+        foreach (DemonstrativoRemessa::query()->where('unidade_id', $d['unidade'])->where('competencia', $d['competencia'])->get() as $remessa) {
+            try {
+                app(LigacaoPorGuia::class)->religar($remessa);
+                $religados++;
+            } catch (Throwable $e) {
+                report($e);
+            }
+        }
+
         $base = array_filter([
             'unidade' => $d['unidade'], 'operadora' => $d['operadora'], 'competencia' => $d['competencia'], 'janela' => $d['janela'] ?? null,
             'c' => $conferencia->id,
         ]);
 
-        return redirect(route('conferencia', $base).'#resultado');
+        $resposta = redirect(route('conferencia', $base).'#resultado');
+
+        return $religados > 0 ? $resposta->with('mensagens', [['nivel' => 'ok', 'texto' => 'A etapa 2 foi religada a esta conferência.']]) : $resposta;
     }
 
     public function exportar(Request $request, Conferencia $conferencia): StreamedResponse

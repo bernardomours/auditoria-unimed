@@ -173,10 +173,10 @@ class RecursosImportacaoTest extends TestCase
         $this->assertSame(0, RecursoRemessa::count());
     }
 
-    public function test_pdf_enviado_direto_orienta_a_usar_o_extrator(): void
+    public function test_pdf_quebrado_e_recusado_com_orientacao(): void
     {
         $this->expectException(ArquivoInvalido::class);
-        $this->expectExceptionMessage('tools/recursos/extrair_recursos.py');
+        $this->expectExceptionMessage('Não consegui ler este PDF');
         (new ImportadorDeRecursos)->importar($this->arquivo("%PDF-1.7\n1 0 obj\n", 'demonstrativo.pdf'), 'demonstrativo.pdf', null);
     }
 

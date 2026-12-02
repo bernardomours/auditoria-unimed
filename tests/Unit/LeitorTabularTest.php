@@ -21,7 +21,7 @@ class LeitorTabularTest extends TestCase
     private function csvDoKlingo(): string
     {
         $cab = 'Data Atend,Operadora,Paciente,ID Atend,Cod Tuss,Procedimento,Categoria,Especialidade,Qtd,Valor,Profissional,Unidade';
-        $linha = array_map(fn (string $v) => '"=""'.$v.'"""', ['06/07/2026', 'UNIMED NATAL', 'ANA EXEMPLO DA SILVA', '223673', '', 'PSICOLOGIA - ABA - SESSAO - CLINICA', 'TERAPIAS', 'PSICOLOGIA', '2', '120,00', 'CARLA MODELO', 'NUCLEO DESENVOLVE – NATAL']);
+        $linha = array_map(fn (string $v) => '"=""'.$v.'"""', ['06/07/2026', 'UNIMED NATAL', 'ANA EXEMPLO DA SILVA', '900001', '', 'PSICOLOGIA - ABA - SESSAO - CLINICA', 'TERAPIAS', 'PSICOLOGIA', '2', '120,00', 'CARLA MODELO', 'NUCLEO DESENVOLVE – NATAL']);
 
         return $cab."\r\n".implode(',', $linha)."\r\n";
     }
@@ -50,7 +50,7 @@ class LeitorTabularTest extends TestCase
         $this->assertSame('2026-07-06', $r['linhas'][0]['data']);
         $this->assertSame(2, $r['linhas'][0]['qtd']);
         $this->assertSame(120.0, $r['linhas'][0]['valor']);
-        $this->assertSame('223673', $r['linhas'][0]['id_atend']);
+        $this->assertSame('900001', $r['linhas'][0]['id_atend']);
     }
 
     public function test_celula_que_nao_e_formula_de_texto_fica_como_esta(): void

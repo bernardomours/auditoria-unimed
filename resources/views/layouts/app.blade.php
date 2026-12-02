@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
+    <meta name="limites-de-envio" data-arquivos="{{ \App\Support\LimiteDeEnvio::arquivos() }}" data-bytes="{{ \App\Support\LimiteDeEnvio::bytesDoPedido() }}" data-bytes-por-arquivo="{{ \App\Support\LimiteDeEnvio::bytesPorArquivo() }}">
     <title>@yield('titulo', 'Conferência de Faturamento') · Auditoria Unimed</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>

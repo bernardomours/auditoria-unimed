@@ -26,6 +26,49 @@ atendimento herda a guia, que leva ao demonstrativo.
 
 `.xlsx`, `.xls` binário e PDF são recusados com mensagem (use o CSV do pipeline).
 
+## Leitura do PDF do demonstrativo (02/12/2026)
+
+Pedido do Bernardo («ler PDF» antes de publicar): a gerência envia o PDF direto, sem Python. `Pdf\TextoDePdf` lê o texto
+posicionado em PHP puro (JasperReports + OpenPDF: xref clássico, FlateDecode, WinAnsi, uma célula por comando; o resto é
+recusado) e `Pdf\PdfDemonstrativo` monta as seções e **só devolve o que bater ao centavo** com o cabeçalho de cada seção,
+as linhas `Total(N)` e a linha «Total» do RESUMO. `LeitorDemonstrativo` entrega o PDF nas mesmas colunas do `.xls`.
+
+- **Etapa 2:** PDF importa o demonstrativo e, se houver a seção «PG RECURSO DE GLOSAS», os recursos junto. **Etapa 3:** o PDF
+  importa só os recursos; sem a seção, apenas avisa (`SemRecursos`).
+- **O PDF não traz profissional, carteira nem lote**, e às vezes não imprime um dos motivos (CM122, uma vez 2510). A tela
+  avisa; importar o `.xls` depois grava uma versão nova «completada» (mesmos valores, com o profissional). O PDF depois do
+  `.xls` é reconhecido como já importado.
+- **Medido nos 15 PDFs reais disponíveis** (02 a 10/2026, duas unidades): todas as linhas iguais às do `.xls`, na mesma
+  ordem, nenhum nome diferente; hash de conteúdo idêntico ao do `.xls` em 4 competências nas duas ordens; recursos idênticos
+  aos do extrator Python nos 5 meses que têm a seção; 12 a 48 MB e menos de 1,5 s.
+- **Mossoró também tem recursos** (02/2026 com 251 itens e 06/2026 com 60): o que a seção «Etapa 3» diz abaixo sobre só Natal
+  valia para setembro. Natal também tem em 04/2026 (80) e 07/2026 (14).
+- O extrator Python (`tools/recursos/`) deixou de ser necessário; ficou como segunda leitura.
+- Testes: `PdfDemonstrativoTest` com PDFs montados por `tests/Support/PdfDeTeste.php` (nomes inventados).
+
+## Revisão antes da produção (02/12/2026)
+
+Passo a passo da publicação em `DEPLOY.md`. **Exige PHP 8.4.1+.** O que a revisão achou e foi corrigido:
+
+- **Etapa 2 dava erro 500 no MySQL** (`GROUP BY` com subselect, recusado por `ONLY_FULL_GROUP_BY`): o SQLite dos testes
+  aceita. Rodar a suíte também em MySQL antes de publicar consulta nova; os testes assumem ids a partir de 1, então a
+  rodada em MySQL precisa trocar `RefreshDatabase` por `DatabaseMigrations`.
+- **Conferência lenta** (28 s na Natal): `Nomes` normalizava os mesmos nomes milhões de vezes. Com cache em memória, 2,8 s,
+  e o resultado do motor é idêntico (mesma assinatura das 4.697 linhas reais).
+- **Competência além do calendário caía no mês de calendário** (21/11/2026 em diante ia para a competência errada): sem
+  calendário agora vale a regra 21/(M-2) a 20/(M-1), marcada como `calendario = false`. Substitui o que a seção
+  «Competência e período» diz sobre o mês inteiro.
+- **Executar a conferência religa o demonstrativo** da mesma unidade e competência.
+- **Vários arquivos por envio** (Klingo, demonstrativo, recursos). O PHP descarta em silêncio o que passa de
+  `max_file_uploads`: `app.js` bloqueia o envio e explica (limites em `LimiteDeEnvio`); acima de `post_max_size`, resposta
+  413 em português. PDF passou a ser lido (seção acima).
+- Cabeçalhos de segurança (`CabecalhosDeSeguranca`), Symfony 8.1 atualizado (5 avisos de segurança).
+- **Havia nomes reais de pacientes em testes, comentários e neste arquivo**: trocados por nomes inventados. A primeira
+  troca ficou incompleta (só procurava pares de nome do banco local): em 02/12 saíram também primeiros nomes soltos,
+  sobrenomes e guias/contas reais dos testes do extrator. Antes de publicar, varrer **palavra e número** contra o banco
+  e o consolidado. Nunca usar
+  nome real em código, teste ou documentação.
+
 ## Competência e período (01/12/2026)
 
 **A competência não é o mês de calendário.** Pelo calendário oficial de produção médica da Unimed, a competência M reúne os
@@ -51,12 +94,12 @@ Por dia, relaxando UM critério por vez: (1) paciente+procedimento+profissional+
 Sobra do Klingo: `nao_registrado`, `pendente` ou `sem_arquivo`. Sobra da Unimed: `sem_klingo`.
 
 - **Nome** (`Nomes`): todas as palavras do nome truncado têm de estar no completo, ignorando DE/DO/DA/DOS/DAS/E; a
-  última palavra pode estar cortada ao meio; uma letra trocada (LUIZ × LUIS, ISABELLA × ISABELA) e o nome do meio
-  abreviado numa inicial pelo Klingo ("ICARO LEONARDO **A** OLIVEIRA" × "ARAUJO"; cada inicial serve a uma palavra
+  última palavra pode estar cortada ao meio; uma letra trocada (ELOIZA × ELOISA) e o nome do meio
+  abreviado numa inicial pelo Klingo ("PESSOA MODELO **A** TESTE" × "AMOSTRA"; cada inicial serve a uma palavra
   só) casam como *aproximado*, e a tela diz qual nome diverge. Sem a regra da inicial, cada sessão de dois
   pacientes virava duas ocorrências falsas (não registrado + só na Unimed): 36 casos nos dados reais. Das
-  aproximações, ~150 são de **profissional** (Klingo e Unimed grafam diferente: DANIELE × DANIELLE, BALDINO ×
-  BALBINO), um problema de cadastro da clínica, não do cruzamento.
+  aproximações, ~150 são de **profissional** (Klingo e Unimed grafam o mesmo
+  nome de jeitos diferentes), um problema de cadastro da clínica, não do cruzamento.
 - **Cobertura = união dos períodos exportados do Klingo**, não o intervalo do primeiro ao último dia. Com exports
   não contíguos (13/05 e 25/05) os dias do meio não têm Klingo e as guias deles não entram; sem isso saíam 2.705
   "só na Unimed" falsas.
@@ -64,7 +107,7 @@ Sobra do Klingo: `nao_registrado`, `pendente` ou `sem_arquivo`. Sobra da Unimed:
   iguais do mesmo paciente/dia trocavam de lugar conforme a ordem do arquivo (5 de 33 execuções embaralhadas).
 - **Guia duplicada**: guia da Unimed sem Klingo, mas com o mesmo paciente, procedimento e profissional já pareados a
   outra guia no dia, leva o motivo "possível guia duplicada" (2 casos em 3.327).
-- **Ambiguidade nunca é decidida**: nome truncado que serve a dois pacientes (GABRIEL DOS SANTOS ARAUJO × MATA) vira
+- **Ambiguidade nunca é decidida**: nome truncado que serve a dois pacientes (PESSOA DOS TESTES ALFA × PESSOA DOS TESTES BETA) vira
   `indeterminado`. É o mesmo erro que o import de Terapias Realizadas da plataforma já cometeu.
 - **Procedimento** = classe comum (`Classe`), traduzida por `procedimento_mapa`: Klingo pelo texto, Unimed pelo
   **código** (a etiqueta de texto do pipeline às vezes degenera em "ABA"). Fora do mapa vira `DESC:<chave>`, nunca
@@ -105,7 +148,7 @@ Medida em banco e armazenamento descartáveis com 15 exports reais do Klingo (no
 |---|---|
 | Conferência das contas | 0 falhas em 11 |
 | Guias pareadas × nome completo da Unimed | 3.327: 3.102 iguais, 94 compatíveis, 129 grafia/inicial, **0 pessoa diferente** |
-| Um paciente do Klingo = uma pessoa (carteira + nascimento) | 320 pacientes: 1 exceção, que é a mesma pessoa trocando de carteira em 03/03/2026; gêmeos com carteira e nascimento iguais (CAUAN e LUAN) aparecem como um nome só por pessoa |
+| Um paciente do Klingo = uma pessoa (carteira + nascimento) | 320 pacientes: 1 exceção, que é a mesma pessoa trocando de carteira em 03/03/2026; um par de gêmeos com carteira e nascimento iguais aparece como um nome só por pessoa |
 | Resultado com as linhas embaralhadas | 0 de 33 execuções diferentes |
 | "Não registrado" × guias solicitadas no mesmo dia | 310: **307 (99%) guia solicitada e nunca registrada pela Unimed**, 2 pacientes com mais linhas que guias, 1 caso ABA × fono (o motor deixa em duas linhas) |
 | Sessão muito curta × glosa CM107 | 208 de 208 pegas, 56 falsos alarmes (ver acima) |
@@ -201,9 +244,9 @@ a etapa 1 para o período, religar.
 - **Onde o Klingo cobre o dia, a ligação é de 99,7%** (4.939 `completa` × 16 `so_rast`). O 14,6% geral é só falta de
   export do Klingo em parte dos dias, não falha da ligação.
 - **Pessoa certa?** Cada item ligado foi comparado com o nome **completo** do demonstrativo (fonte independente da
-  rastreabilidade, que trunca): 6.131 itens, 5.733 nome igual, 104 compatível, 293 grafia, **1 pessoa diferente** (guia
-  18444213: a etapa 1 pareou «MARIA ALICE BEZERRA» à GONCALVES no Klingo; o demonstrativo diz DE LIMA, que não estava
-  no Klingo naquele dia; nome truncado que é prefixo de duas pessoas e só uma delas tem atendimento). **A etapa 1 não
+  rastreabilidade, que trunca): 6.131 itens, 5.733 nome igual, 104 compatível, 293 grafia, **1 pessoa diferente** (a etapa 1
+  pareou um nome truncado ao único dos dois pacientes que estava no Klingo naquele dia, e o demonstrativo mostra que a guia
+  era do outro; nome truncado que é prefixo de duas pessoas). **A etapa 1 não
   tem como saber; a etapa 2 sabe.** Por isso o item ganha `pessoa_diferente` (filtro e alerta vermelho na tela). A
   validação da etapa 1 dizia "0 de 3.327": a conta com este gabarito e 6.131 itens acha 1. Limite honesto: sem nome
   completo no Klingo não há como evitar o prefixo ambíguo na etapa 1.
@@ -297,7 +340,7 @@ próprio; os pagamentos continuam pela competência do demonstrativo, que fecha 
 «Mês dos atendimentos» saiu; a competência (por calendário, ver «Competência e período») é uma só para tudo.** Os grupos são as situações da etapa
 1 reagrupadas: Só no Klingo = não registrado + pendente + sem arquivo do dia; Só na rastreabilidade = sem lançamento no
 Klingo; Quantidade diferente; Revisão necessária = profissional diferente + procedimento diferente + indeterminado. Filtros
-por dia, busca (paciente, profissional, guia, ID) e «Exibir nomes completos» (desligado abrevia: «ICARO L. A. O.»). A
+por dia, busca (paciente, profissional, guia, ID) e «Exibir nomes completos» (desligado abrevia: «PESSOA M. A. T.»). A
 importação de recursos ficou como estava; o Klingo e a rastreabilidade continuam sendo importados e a conferência executada na
 etapa 1. Sem conferência do mês, a seção orienta a executá-la. Testes: 4 em `PagamentosTelaTest`. Conferido no navegador com
 os dados de jul–ago.
@@ -362,7 +405,7 @@ php artisan demonstrativo:importar <arquivo> [--competencia=AAAA-MM]   # demonst
 python tools/recursos/extrair_recursos.py <pdf|pasta> [--saida PASTA]  # PDF do demonstrativo -> CSV dos recursos pagos (pip install pdfplumber)
 php artisan recursos:importar <csv>              # CSV dos recursos pagos (etapa 3); a mesma importação da tela
 npm run build                                    # obrigatório no deploy; apagar public/hot se existir
-php vendor/bin/phpunit                           # 144 testes, sqlite em memória
+php vendor/bin/phpunit                           # 157 testes, sqlite em memória
 python -m unittest discover -s tools/recursos    # 8 testes do extrator (precisa de pdfplumber e pymupdf)
 ```
 

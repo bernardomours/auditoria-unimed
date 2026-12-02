@@ -2,15 +2,18 @@
 
 namespace App\Services\Auditoria;
 
+use App\Services\Auditoria\Pdf\PdfDemonstrativo;
 use Generator;
 
 /**
  * Lê o demonstrativo de produção da Unimed linha a linha, sem carregar o arquivo na memória: o consolidado do
  * pipeline tem ~106 mil linhas (38 MB), e a hospedagem compartilhada não aguenta o arquivo inteiro em arrays.
  *
- * Dois formatos, detectados pelo separador do cabeçalho:
+ * Três formatos:
  *   - o .xls original da Unimed, que é TSV em Windows-1252, datas dd/mm/aaaa e competência mm/aaaa (um prestador, um mês);
- *   - o CSV consolidado do pipeline do Drive, com ";", datas ISO (vários prestadores e meses).
+ *   - o CSV consolidado do pipeline do Drive, com ";", datas ISO (vários prestadores e meses);
+ *   - o PDF do demonstrativo (PdfDemonstrativo), entregue nas mesmas colunas. O PDF não traz profissional, carteira nem
+ *     lote, e é o único que tem os recursos pagos (modo `recursos`).
  * O encoding é decidido por linha (o consolidado mistura UTF-8 e texto já degradado), então uma linha em
  * Windows-1252 não estraga as vizinhas.
  */
@@ -28,6 +31,11 @@ final class LeitorDemonstrativo
     private array $cabecalho = [];
 
     private string $separador = ';';
+
+    /** @var ?list<array<string, string>> linhas do PDF, lido uma vez só */
+    private ?array $doPdf = null;
+
+    public bool $ehPdf = false;
 
     /**
      * @param  bool  $recursos  lê o CSV de recursos de glosa (gerado do PDF por tools/recursos/extrair_recursos.py), que tem a
@@ -52,9 +60,9 @@ final class LeitorDemonstrativo
             throw new ArquivoInvalido('Planilha .xlsx ainda não é lida. Salve como CSV ou use o demonstrativo em texto (TSV).');
         }
         if (str_starts_with($inicio, '%PDF')) {
-            throw new ArquivoInvalido($this->recursos
-                ? 'O PDF não é lido direto pelo sistema. Gere o CSV de recursos com o extrator (tools/recursos/extrair_recursos.py) e importe o CSV.'
-                : 'PDF ainda não é lido. Use o CSV do demonstrativo.');
+            $this->lerPdf();
+
+            return;
         }
 
         $this->lerCabecalho();
@@ -76,6 +84,11 @@ final class LeitorDemonstrativo
     {
         $this->ignoradas = 0;
         $this->exemplosIgnoradas = [];
+        if ($this->doPdf !== null) {
+            yield from $this->doPdf;
+
+            return;
+        }
         if ($this->cabecalho === []) {
             $this->lerCabecalho();
         }
@@ -113,6 +126,37 @@ final class LeitorDemonstrativo
             }
         } finally {
             fclose($f);
+        }
+    }
+
+    private function lerPdf(): void
+    {
+        $pdf = PdfDemonstrativo::ler($this->caminho);
+        $this->ehPdf = true;
+        $this->doPdf = [];
+        $linha = 0;
+        foreach ($pdf['secoes'] as $secao => $itens) {
+            // Os recursos vêm numa seção própria; o resto é o demonstrativo de produção (o que o .xls traz).
+            if ((stripos($secao, 'RECURSO') !== false) !== $this->recursos) {
+                continue;
+            }
+            foreach ($itens as $i) {
+                // No .xls, item liberado vem sem texto; no PDF vem o «Parecer» do auditor. Guarda só o que é glosa ou ocorrência.
+                $glosas = $i['glo'] !== '0,00' || str_contains($i['glosas'], 'Ocorr') ? $i['glosas'] : '';
+                $this->doPdf[] = [
+                    'COMP' => substr($pdf['competencia'], 5, 2).'/'.substr($pdf['competencia'], 0, 4),
+                    'PRESTADOR' => $pdf['prestador_codigo'].' - '.$pdf['prestador_nome'],
+                    'SECAO' => $secao, 'DT ITEM' => $i['data'], 'ITEM' => $i['item'], 'CONTA' => $i['conta'], 'GUIA' => $i['guia'],
+                    'QT ITEM' => $i['qtd'], 'VL APRESENTADO' => $i['apr'], 'VL LIBERADO' => $i['lib'], 'VL GLOSA' => $i['glo'], 'PRORATA' => $i['pro'],
+                    'NOME' => $i['nome'], 'CARTEIRA' => '', 'LOTE' => '', 'MEDICO' => '', 'GLOSAS' => $glosas,
+                    '_linha' => (string) ++$linha,
+                ];
+            }
+        }
+        if ($this->doPdf === []) {
+            throw $this->recursos
+                ? new SemRecursos('Este PDF não tem a seção «PG RECURSO DE GLOSAS»: não há recurso pago neste ciclo. O demonstrativo em si é importado na etapa 2.')
+                : new ArquivoInvalido('Este PDF só tem recursos, sem a produção do ciclo.');
         }
     }
 
