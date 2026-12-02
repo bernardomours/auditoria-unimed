@@ -1,0 +1,5 @@
+# Extrator de recursos (extrair_recursos.py): só precisa disto.
+pdfplumber>=0.11
+
+# Só para rodar os testes (test_extrair_recursos.py monta PDFs de teste com ele):
+pymupdf
